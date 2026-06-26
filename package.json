@@ -1,0 +1,19 @@
+{
+    "name": "vendor-ai-engine",
+    "version": "1.0.0",
+    "description": "Vendor AI Matching Engine - Full Stack Application",
+    "scripts": {
+        "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+        "dev:backend": "cd backend && npm run dev",
+        "dev:frontend": "cd frontend && npm run dev",
+        "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+        "setup:db": "cd backend && node setup-db.js",
+        "db:generate": "cd backend && npx prisma generate",
+        "db:migrate": "cd backend && npx prisma migrate dev",
+        "db:push": "cd backend && npx prisma db push",
+        "db:studio": "cd backend && npx prisma studio"
+    },
+    "devDependencies": {
+        "concurrently": "^8.2.2"
+    }
+}
