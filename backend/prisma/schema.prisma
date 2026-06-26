@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String             @id @default(cuid())
+  email               String             @unique
+  name                String
+  phone               String?
+  password            String
+  userType            String             @default("USER") // VENDOR, USER
+  role                String             @default("USER") // SUPER_ADMIN, ADMIN, USER, VENDOR
+  isActive            Boolean            @default(true)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  createdEventRequirements EventRequirement[]
+  createdEventRequests     EventRequest[]
+  vendorProfile       VendorProfile?
+  sentInvitations     VendorInvitation[] @relation("SentInvitations")
+  receivedInvitations VendorInvitation[] @relation("ReceivedInvitations")
+
+  @@map("users")
+}
+
+model EventRequirement {
+  id              String   @id @default(cuid())
+  eventName       String
+  category        String
+  location        String
+  guestCount      Int
+  budget          String
+  theme           String
+  additionalNotes String?
+  status          String   @default("PENDING")
+  createdById     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  invitations VendorInvitation[]
+
+  @@map("event_requirements")
+}
+
+model EventRequest {
+  id              String   @id @default(cuid())
+  eventName       String
+  eventDate       DateTime
+  location        String
+  description     String?
+  status          String   @default("PENDING")
+  createdById     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  createdBy User @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@map("event_requests")
+}
+
+model InviteResponse {
+  id              String   @id @default(cuid())
+  eventName       String
+  guestName       String
+  guestEmail      String
+  response        String
+  numberOfGuests  Int?
+  message         String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("invite_responses")
+}
+
+model MasterEventName {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("master_event_names")
+}
+
+model MasterTheme {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("master_themes")
+}
+
+model VendorProfile {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  businessName        String?
+  eventTypes          String?
+  themesSupported     String?
+  location            String?
+  minimumBudget       String?
+  maximumBudget       String?
+  availableDates      String?
+  averageRating       String?
+  averageResponseTime String?
+  status              String   @default("ACTIVE")
+  verificationStatus  String   @default("PENDING") // PENDING, VERIFIED, REJECTED
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("vendor_profiles")
+}
+
+model VendorInvitation {
+  id             String   @id @default(cuid())
+  requirementId  String
+  vendorId       String
+  status         String   @default("PENDING") // PENDING, ACCEPTED, REJECTED
+  message        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  requirement EventRequirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  vendor      User             @relation("ReceivedInvitations", fields: [vendorId], references: [id], onDelete: Cascade)
+  invitedBy   User             @relation("SentInvitations", fields: [invitedById], references: [id], onDelete: Cascade)
+  invitedById String
+
+  @@unique([requirementId, vendorId])
+  @@map("vendor_invitations")
+}
